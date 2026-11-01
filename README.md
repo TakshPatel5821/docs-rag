@@ -22,6 +22,12 @@ prompt = system grounding rule + numbered passages + question
 LLMProvider.generate()  ->  Anthropic | OpenAI | Ollama | echo   ->  {answer, sources[]}
 ```
 
+**[Try the interactive demo →](https://claude.ai/artifact/PHmDbC6PG7VsWQtwfeDp6o)** Pick a question and see the five passages retrieved, their cosine scores, and what happens when the corpus can't answer.
+
+| A genuine hit (JPMorgan, 0.83) | Out of corpus (best match 0.23) |
+| --- | --- |
+| ![Retrieval trace](docs/images/retrieval-trace.png) | ![Out-of-corpus question](docs/images/out-of-corpus.png) |
+
 ---
 
 ## Quick start
