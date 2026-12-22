@@ -1,0 +1,142 @@
+[
+  {
+    "question": "Whose fiscal year ends on the last Saturday of September?",
+    "expected_source": "AAPL_10-K_2025-10-31.txt",
+    "expected_keywords": [
+      "last Saturday of September"
+    ]
+  },
+  {
+    "question": "How much money was set aside in escrow because of the State Aid Decision?",
+    "expected_source": "AAPL_10-K_2025-10-31.txt",
+    "expected_keywords": [
+      "$13.2 billion held in escrow"
+    ]
+  },
+  {
+    "question": "How large are the foreign tax credit carryforwards in Ireland?",
+    "expected_source": "AAPL_10-K_2025-10-31.txt",
+    "expected_keywords": [
+      "$4.7 billion in foreign tax credit carryforwards"
+    ]
+  },
+  {
+    "question": "Which cashless payment service is offered alongside a co-branded credit card?",
+    "expected_source": "AAPL_10-K_2025-10-31.txt",
+    "expected_keywords": [
+      "a cashless payment service"
+    ]
+  },
+  {
+    "question": "How much is committed to leases for retail space and corporate facilities that have not started yet?",
+    "expected_source": "AAPL_10-K_2025-10-31.txt",
+    "expected_keywords": [
+      "$523 million of fixed payment obligations"
+    ]
+  },
+  {
+    "question": "How long has the strategic partnership with OpenAI been running?",
+    "expected_source": "MSFT_10-K_2026-07-29.txt",
+    "expected_keywords": [
+      "long-term strategic partnership with OpenAI"
+    ]
+  },
+  {
+    "question": "Who has promised to be carbon negative and water positive by 2030?",
+    "expected_source": "MSFT_10-K_2026-07-29.txt",
+    "expected_keywords": [
+      "carbon negative, water positive"
+    ]
+  },
+  {
+    "question": "How many employees work in operations, including datacenter staff?",
+    "expected_source": "MSFT_10-K_2026-07-29.txt",
+    "expected_keywords": [
+      "89,000 were in operations"
+    ]
+  },
+  {
+    "question": "What share buyback did the board approve on September 16, 2024?",
+    "expected_source": "MSFT_10-K_2026-07-29.txt",
+    "expected_keywords": [
+      "$60.0 billion in share repurchases"
+    ]
+  },
+  {
+    "question": "Who competes with the professional networking business?",
+    "expected_source": "MSFT_10-K_2026-07-29.txt",
+    "expected_keywords": [
+      "online professional networks"
+    ]
+  },
+  {
+    "question": "Which headquarters is a 60-story office building?",
+    "expected_source": "JPM_10-K_2026-02-13.txt",
+    "expected_keywords": [
+      "60-story office building"
+    ]
+  },
+  {
+    "question": "How big was the gain on Visa shares in 2024?",
+    "expected_source": "JPM_10-K_2026-02-13.txt",
+    "expected_keywords": [
+      "$7.9 billion net gain related to Visa shares"
+    ]
+  },
+  {
+    "question": "What gain was recorded in early 2025 in connection with First Republic?",
+    "expected_source": "JPM_10-K_2026-02-13.txt",
+    "expected_keywords": [
+      "First Republic-related gain"
+    ]
+  },
+  {
+    "question": "Who does the Global Chief Information Security Officer report to?",
+    "expected_source": "JPM_10-K_2026-02-13.txt",
+    "expected_keywords": [
+      "reports to the Global Chief Information Officer"
+    ]
+  },
+  {
+    "question": "How much CET1 capital goes with a 14.6% Standardized ratio?",
+    "expected_source": "JPM_10-K_2026-02-13.txt",
+    "expected_keywords": [
+      "Standardized and Advanced CET1 ratios were 14.6%"
+    ]
+  },
+  {
+    "question": "Who employs approximately 213,000 people?",
+    "expected_source": "BAC_10-K_2026-02-25.txt",
+    "expected_keywords": [
+      "approximately 213,000 employees"
+    ]
+  },
+  {
+    "question": "Which advisory business focuses on clients with more than $250,000 to invest?",
+    "expected_source": "BAC_10-K_2026-02-25.txt",
+    "expected_keywords": [
+      "over $250,000 in total investable assets"
+    ]
+  },
+  {
+    "question": "When did the $25 billion stock repurchase program take effect?",
+    "expected_source": "BAC_10-K_2026-02-25.txt",
+    "expected_keywords": [
+      "$25 billion common stock repurchase program"
+    ]
+  },
+  {
+    "question": "What fair value adjustments followed the end of the BSBY hedges in 2023?",
+    "expected_source": "BAC_10-K_2026-02-25.txt",
+    "expected_keywords": [
+      "de-designation of BSBY hedges"
+    ]
+  },
+  {
+    "question": "What is the consent order about anti-money laundering and sanctions compliance?",
+    "expected_source": "BAC_10-K_2026-02-25.txt",
+    "expected_keywords": [
+      "consent order regarding BSA/anti-money laundering"
+    ]
+  }
+]
