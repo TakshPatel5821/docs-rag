@@ -244,9 +244,18 @@ an excerpt.
 
 ## Does retrieval actually work?
 
-Ten questions with known answers live in `eval/questions.json`, each tagged with
-the filing that actually contains the answer and a term the right passage must
-contain. `eval/run_eval.py` scores two things at k=5:
+Thirty questions with known answers, each tagged with the filing that contains the
+answer and a term the right passage must contain. They come in two sets, always
+scored separately:
+
+* **named** (10, `eval/questions.json`) — every question names the company. Matching
+  the name alone would already find the right filing, so source recall is a weak
+  test here.
+* **unnamed** (20, `eval/questions_unnamed.json`) — no question names the company, and
+  each expected term appears in only one of the four filings. The passage has to be
+  found by what it says.
+
+`eval/run_eval.py` scores two things at k=5:
 
 * **source recall@5** — did any of the five retrieved chunks come from the right
   filing? If the right document never reaches the context window, the generator
@@ -262,11 +271,17 @@ python eval/run_eval.py --backend pgvector  # against the live stack, incl. IVFF
 
 At the shipped defaults (800/150, MiniLM, k=5), 4,814 chunks:
 
-```
-source recall@5: 100%   keyword hit@5: 80%   MRR: 0.933
-```
+| question set | right passage (keyword hit@5) | right filing (source recall@5) | MRR |
+|---|---:|---:|---:|
+| **unnamed (20)** | **65%** | 100% | 0.827 |
+| named (10) | 80% | 100% | 0.933 |
 
-The two questions that retrieve the right filing but miss the expected term
+**65% is the number to judge this by.** Finding the filing is easy with four of them;
+finding the passage is not. In all seven unnamed misses the right passage is in the
+index but ranks between 7th and 25th, just outside the five the generator sees. That
+is the case for reranking.
+
+The two named questions that retrieve the right filing but miss the expected term
 ("how much did Apple spend on R&D", "Microsoft capital expenditures") both ask for
 a **number that lives in a table**. Financial tables flatten into runs of digits
 with the row labels far away, and a bi-encoder embedding of "4,516 1,320 607" says
@@ -275,31 +290,25 @@ almost nothing. Table-aware extraction, not a bigger model, is the fix.
 ### Chunk size: the sweep
 
 `python eval/run_eval.py --sweep` re-chunks and re-embeds the whole corpus at each
-setting and re-scores the same ten questions:
+setting and re-scores both question sets:
 
-| chunk | overlap | chunks | recall@5 | keyword@5 | MRR |
-|------:|--------:|-------:|---------:|----------:|----:|
-| 400 | 75 | 10,073 | 100% | 80% | 0.875 |
-| **800** | **150** | **4,814** | **100%** | **80%** | **0.933** |
-| 1200 | 200 | 3,097 | 100% | 80% | 1.000 |
-| 2000 | 200 | 1,661 | 100% | 80% | 1.000 |
+| chunk | overlap | chunks | unnamed recall@5 | unnamed keyword@5 | named recall@5 | named keyword@5 |
+|------:|--------:|-------:|---------:|----------:|---------:|----------:|
+| 400 | 75 | 10,073 | 90% | 90% | 100% | 80% |
+| **800** | **150** | **4,814** | **100%** | **65%** | **100%** | **80%** |
+| 1200 | 200 | 3,097 | 100% | 75% | 100% | 80% |
+| 2000 | 200 | 1,661 | 100% | 75% | 100% | 80% |
 
-Read honestly: **the metric saturates**. Every configuration finds the right filing
-every time, so recall cannot separate them, and ten questions is far too small a
-sample to treat an MRR difference of 0.07 as a real effect. What the sweep does
-establish is a floor — 400/75 ranks the right passage lower, which is the expected
-"too small loses context" failure — and that the choice is between 800 and
-something larger.
+The named set cannot separate these settings: every row scores the same. The unnamed
+set can, and **it does not favour the shipped 800/150**, which finds the fewest right
+passages. 400/75 finds the most (18 of 20 against 13), but returns nothing from the
+right filing for two questions.
 
-800/150 ships because larger chunks buy their MRR with context window: at 2000
-characters, five passages is ~10,000 characters of prompt per query, most of it
-irrelevant, and every retrieved chunk that is 60% padding is padding the model has
-to read past. The honest interview answer is "800 is the smallest setting that
-loses nothing measurable on my eval set, and my eval set is ten questions" — not
-"800 is optimal".
-
-The obvious next move is a bigger, harder question set, including questions whose
-answers straddle chunk boundaries, where overlap actually earns its keep.
+800/150 is still the default because this is 20 questions, the unnamed set was written
+after the default was chosen, and larger chunks cost prompt space: at 2000 characters,
+five passages is ~10,000 characters per query. Treat it as an open question, not a
+tuned value. More questions, including ones whose answers straddle a chunk boundary,
+should settle it.
 
 ---
 
@@ -310,7 +319,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-70 tests, no services required.
+74 tests, no services required.
 
 No test touches a real database or a real LLM: Postgres is replaced by a fake
 connection that records the SQL it is handed, the model by `HashEmbedder`, and
@@ -338,7 +347,7 @@ app/
   service.py      the RAG pipeline
   api.py          FastAPI: POST /query, GET /health
   cli.py          init-db | ingest | build-index | query | stats
-eval/             10 questions with known answers + the recall harness
+eval/             30 questions with known answers + the recall harness
 scripts/          EDGAR downloader (stdlib only)
 sql/              schema
 tests/            pytest suite
@@ -354,7 +363,7 @@ Known gaps, in the order they would matter:
   addresses the duplicate-passage waste seen in the worked example above: a
   bi-encoder scores query and passage separately and cannot tell that `[2]` adds
   nothing over `[1]`, while a cross-encoder reads them together.
-- **Table-aware extraction.** Both keyword misses in the evaluation are numbers
+- **Table-aware extraction.** Both keyword misses in the named question set are numbers
   living in financial tables, which flatten into meaningless digit runs. Parsing
   tables into labelled rows before chunking would fix a real, measured failure —
   the highest-value item on this list.

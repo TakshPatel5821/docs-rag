@@ -5,15 +5,21 @@
     python eval/run_eval.py --backend pgvector       # against the live database
     python eval/run_eval.py --sweep                  # compare chunk-size configs
 
-Two metrics, over the questions in ``eval/questions.json``:
+Two question sets, always reported separately:
+
+* **named** (``questions.json``) -- every question names the company, so matching
+  the name alone already finds the right filing.
+* **unnamed** (``questions_unnamed.json``) -- no question names the company, so
+  the passage has to be found by what it says.
+
+Two metrics:
 
 * **source recall@k** -- at least one of the top k chunks comes from the filing
-  that actually contains the answer. This is the number that matters: if the
-  right document never makes the context window, the generator cannot be right
-  except by luck.
+  that actually contains the answer. A floor: if the right document never makes
+  the context window, the generator cannot be right except by luck.
 * **keyword hit@k** -- at least one retrieved chunk from the right document also
   contains one of the expected terms, i.e. we retrieved the relevant *passage*
-  and not merely the relevant *document*.
+  and not merely the relevant *document*. This is the number to judge by.
 
 The ``memory`` backend runs the same chunker and the same embedder as production
 and swaps only the store (exact cosine in-process instead of pgvector), so a
@@ -38,7 +44,10 @@ from app.embeddings import get_embedder
 from app.ingest import iter_corpus, read_document
 
 ROOT = Path(__file__).resolve().parent.parent
-QUESTIONS_PATH = ROOT / "eval" / "questions.json"
+QUESTION_SETS = {
+    "named": ROOT / "eval" / "questions.json",
+    "unnamed": ROOT / "eval" / "questions_unnamed.json",
+}
 
 
 @dataclass
@@ -139,6 +148,12 @@ def evaluate(index, questions: list[dict], k: int, verbose: bool = True) -> dict
     }
 
 
+def print_report(name: str, report: dict, k: int) -> None:
+    print(f"  {name}: keyword hit@{k}: {report['keyword_hit_at_k']:.0%}   "
+          f"source recall@{k}: {report['source_recall_at_k']:.0%}   "
+          f"MRR: {report['mrr']:.3f}\n")
+
+
 def ask(args) -> int:
     """Answer one question without a database.
 
@@ -198,20 +213,22 @@ def main() -> int:
     if args.ask:
         return ask(args)
 
-    questions = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
+    question_sets = {
+        name: json.loads(path.read_text(encoding="utf-8"))
+        for name, path in QUESTION_SETS.items()
+    }
     embedder = get_embedder(args.embedder)
-    print(f"{len(questions)} questions | k={args.k} | embedder={args.embedder} | "
+    counts = " + ".join(f"{len(qs)} {name}" for name, qs in question_sets.items())
+    print(f"{counts} questions | k={args.k} | embedder={args.embedder} | "
           f"backend={args.backend}\n")
 
     if args.backend == "pgvector":
         index = PgVectorIndex(embedder)
         try:
-            report = evaluate(index, questions, args.k)
+            for name, questions in question_sets.items():
+                print_report(name, evaluate(index, questions, args.k), args.k)
         finally:
             index.close()
-        print(f"\nsource recall@{args.k}: {report['source_recall_at_k']:.0%}   "
-              f"keyword hit@{args.k}: {report['keyword_hit_at_k']:.0%}   "
-              f"MRR: {report['mrr']:.3f}")
         return 0
 
     configs = (
@@ -224,17 +241,16 @@ def main() -> int:
         index = MemoryIndex(Path(args.corpus), embedder, chunk_size, overlap)
         print(f"chunk_size={chunk_size} overlap={overlap}: {len(index)} chunks, "
               f"embedded in {index.embed_seconds:.1f}s")
-        report = evaluate(index, questions, args.k, verbose=not args.sweep)
-        rows.append((chunk_size, overlap, len(index), report))
-        print(f"  source recall@{args.k}: {report['source_recall_at_k']:.0%}   "
-              f"keyword hit@{args.k}: {report['keyword_hit_at_k']:.0%}   "
-              f"MRR: {report['mrr']:.3f}\n")
+        for name, questions in question_sets.items():
+            report = evaluate(index, questions, args.k, verbose=not args.sweep)
+            rows.append((chunk_size, overlap, len(index), name, report))
+            print_report(name, report, args.k)
 
     if args.sweep:
-        print(f"{'chunk':>6} {'overlap':>8} {'chunks':>8} {'recall@k':>9} "
+        print(f"{'chunk':>6} {'overlap':>8} {'chunks':>8} {'set':>8} {'recall@k':>9} "
               f"{'keyword@k':>10} {'MRR':>6}")
-        for chunk_size, overlap, count, report in rows:
-            print(f"{chunk_size:>6} {overlap:>8} {count:>8} "
+        for chunk_size, overlap, count, name, report in rows:
+            print(f"{chunk_size:>6} {overlap:>8} {count:>8} {name:>8} "
                   f"{report['source_recall_at_k']:>8.0%} "
                   f"{report['keyword_hit_at_k']:>9.0%} {report['mrr']:>6.3f}")
     return 0
